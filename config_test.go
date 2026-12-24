@@ -101,6 +101,7 @@ func TestParseFlags(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     []string
+		envToken string
 		wantErr  bool
 		expected *Config
 	}{
@@ -136,6 +137,32 @@ func TestParseFlags(t *testing.T) {
 				ShowVersion: false,
 				AuthToken:   "mytoken",
 				InsecureSSL: false,
+			},
+		},
+		{
+			name:     "token from the environment",
+			args:     []string{"cmd", "-host", "example.com"},
+			envToken: "env-token",
+			expected: &Config{
+				Host:        "example.com",
+				Port:        443,
+				ProgramName: "custom-logger",
+				BufferPath:  "log_fwd_buffer.log",
+				MaxSize:     DefaultMaxSize,
+				AuthToken:   "env-token",
+			},
+		},
+		{
+			name:     "-token beats the environment",
+			args:     []string{"cmd", "-host", "example.com", "-token", "mytoken"},
+			envToken: "env-token",
+			expected: &Config{
+				Host:        "example.com",
+				Port:        443,
+				ProgramName: "custom-logger",
+				BufferPath:  "log_fwd_buffer.log",
+				MaxSize:     DefaultMaxSize,
+				AuthToken:   "mytoken",
 			},
 		},
 		{
@@ -185,6 +212,7 @@ func TestParseFlags(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(TokenEnvVar, tc.envToken)
 			// Reset flags
 			flag.CommandLine = flag.NewFlagSet(tc.args[0], flag.ContinueOnError)
 
