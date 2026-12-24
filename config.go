@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"os"
 	"time"
 )
 
@@ -18,6 +19,10 @@ const (
 	DefaultHTTPTimeout    = 30 * time.Second // Default HTTP client timeout
 	DefaultRequestTimeout = 10 * time.Second // Default per-request timeout
 )
+
+// TokenEnvVar holds the authorization token when -token isn't given. Any local user can see a
+// command line, but not another user's environment.
+const TokenEnvVar = "LOG_FWD_TOKEN"
 
 // ErrInvalidConfig is returned when required configuration is missing
 var ErrInvalidConfig = errors.New("invalid configuration")
@@ -76,7 +81,7 @@ func ParseFlags() *Config {
 	flag.IntVar(&config.Port, "port", 443, "Port for log destination (defaults to 443 for HTTPS)")
 	flag.StringVar(&config.ProgramName, "program", "custom-logger", "Program name for log identification")
 	flag.StringVar(&config.BufferPath, "buffer", "log_fwd_buffer.log", "Path to buffer file")
-	flag.StringVar(&config.AuthToken, "token", "", "Authorization token (required for HTTP API)")
+	flag.StringVar(&config.AuthToken, "token", "", "Authorization token (required for HTTP API; better set in "+TokenEnvVar+", as command lines are visible to all local users)")
 	maxSize := flag.Int64("maxsize", DefaultMaxSize, "Maximum buffer size in bytes")
 	batchSize := flag.Int("batch", DefaultBatchSize, "Number of log entries to batch in a single request")
 	maxRetries := flag.Int("retries", DefaultMaxRetries, "Maximum number of retries for failed requests")
@@ -90,6 +95,11 @@ func ParseFlags() *Config {
 	quietLong := flag.Bool("quiet", false, "Quiet mode - don't echo log lines to stdout")
 	insecureSSL := flag.Bool("k", false, "Allow insecure SSL connections (skip certificate validation)")
 	flag.Parse()
+
+	// Not the flag's default value: -h prints those
+	if config.AuthToken == "" {
+		config.AuthToken = os.Getenv(TokenEnvVar)
+	}
 
 	config.MaxSize = *maxSize
 	config.BatchSize = *batchSize

@@ -67,7 +67,7 @@ some_program | ./log_fwd \
 | `-program` | Program name for log identification | "custom-logger" |
 | `-buffer` | Path to buffer file | "log_fwd_buffer.log" |
 | `-maxsize` | Maximum buffer size in bytes | 100MB |
-| `-token` | Authorization token | (required) |
+| `-token` | Authorization token | `$LOG_FWD_TOKEN` (required, one or the other) |
 | `-k` | Allow insecure SSL connections | false |
 | `-batch` | Number of log entries to batch in a single request | 10 |
 | `-enable-batch` | Enable log batching | true |
@@ -77,6 +77,17 @@ some_program | ./log_fwd \
 | `-compress` | Compress logs using gzip before sending | false |
 | `-v` | Enable verbose debug logging | false |
 | `-q`, `-quiet` | Quiet mode - don't echo log lines to stdout | false |
+
+### Keeping the token off the command line
+
+Any user on the machine can see a program's command line, for example with `ps`. To keep the token out of it, set `LOG_FWD_TOKEN` instead of using `-token`:
+
+```bash
+# LOG_FWD_TOKEN is already set and exported, e.g. by systemd's EnvironmentFile=
+some_program | ./log_fwd -host logs.example.com
+```
+
+If both are given, `-token` is used.
 
 ## Examples
 
